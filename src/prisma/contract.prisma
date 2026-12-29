@@ -1,0 +1,77 @@
+
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+enum UserRole {
+  @@type("pg/text@1")
+
+  CUSTOMER = "CUSTOMER"
+  ADMIN    = "ADMIN"
+  KITCHEN  = "KITCHEN"
+  WAITER   = "WAITER"
+}
+
+model User {
+  id            Uuid      @id @onCreate(uuid())
+  name          String
+  email         String?   @unique
+  phone         String?   @unique
+  passwordHash  String?
+  role          UserRole  @default(CUSTOMER)
+  isVerified    Boolean   @default(false)
+  isActive      Boolean   @default(true)
+  createdAt     temporal.CreatedAt
+  updatedAt     temporal.UpdatedAt
+
+  refreshTokens RefreshToken[]
+
+  @@check(
+    expression: sql`email IS NOT NULL OR phone IS NOT NULL`,
+    name: "user_email_or_phone_required"
+  )
+}
+
+model RefreshToken {
+  id        Uuid      @id @onCreate(uuid())
+  userId    Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt temporal.CreatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model Category {
+  id          Uuid      @id @onCreate(uuid())
+  name        String    @unique
+  description String?
+  imageUrl    String?
+  isActive    Boolean   @default(true)
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  products Product[]
+}
+
+model Product {
+  id          Uuid      @id @onCreate(uuid())
+  categoryId  Uuid
+  name        String
+  description String?
+  price       Decimal
+  imageUrl    String?
+  isAvailable Boolean   @default(true)
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@index([categoryId])
+}
